@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador Masivo de Códigos de Barras</title>
+
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    background:#f4f6f9;
+    padding:20px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    color:#333;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 3px 10px rgba(0,0,0,.1);
+    margin-bottom:20px;
+}
+
+input, select, button{
+    padding:10px;
+    margin:5px;
+}
+
+button{
+    background:#007bff;
+    color:white;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#0056b3;
+}
+
+#contenedor{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+    gap:15px;
+}
+
+.barcode-card{
+    background:white;
+    border-radius:10px;
+    padding:15px;
+    text-align:center;
+    box-shadow:0 2px 5px rgba(0,0,0,.1);
+}
+
+svg{
+    max-width:100%;
+}
+
+@media print{
+    button,
+    input,
+    select{
+        display:none;
+    }
+
+    .barcode-card{
+        break-inside:avoid;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Generador Masivo de Códigos de Barras</h1>
+
+    <div class="card">
+
+        <input type="file" id="archivo" accept=".xlsx,.xls,.csv">
+
+        <select id="formato">
+            <option value="CODE128">CODE128</option>
+            <option value="EAN13">EAN13</option>
+            <option value="EAN8">EAN8</option>
+            <option value="UPC">UPC</option>
+        </select>
+
+        <button onclick="procesarArchivo()">
+            Generar Códigos
+        </button>
+
+        <button onclick="window.print()">
+            Imprimir
+        </button>
+
+    </div>
+
+    <div id="contenedor"></div>
+
+</div>
+
+<script>
+
+function procesarArchivo(){
+
+    const archivo = document.getElementById("archivo").files[0];
+
+    if(!archivo){
+        alert("Seleccione un archivo.");
+        return;
+    }
+
+    const lector = new FileReader();
+
+    lector.onload = function(e){
+
+        const data = new Uint8Array(e.target.result);
+
+        const workbook = XLSX.read(data,{
+            type:'array'
+        });
+
+        const hoja = workbook.Sheets[
+            workbook.SheetNames[0]
+        ];
+
+        const filas = XLSX.utils.sheet_to_json(
+            hoja,
+            {header:1}
+        );
+
+        generarCodigos(filas);
+    };
+
+    lector.readAsArrayBuffer(archivo);
+}
+
+function generarCodigos(datos){
+
+    const formato =
+        document.getElementById("formato").value;
+
+    const contenedor =
+        document.getElementById("contenedor");
+
+    contenedor.innerHTML = "";
+
+    datos.forEach((fila,index)=>{
+
+        const valor = fila[0];
+
+        if(!valor) return;
+
+        const tarjeta =
+            document.createElement("div");
+
+        tarjeta.className = "barcode-card";
+
+        const svg =
+            document.createElementNS(
+                "http://www.w3.org/2000/svg",
+                "svg"
+            );
+
+        tarjeta.appendChild(svg);
+
+        const texto =
+            document.createElement("p");
+
+        texto.textContent = valor;
+
+        tarjeta.appendChild(texto);
+
+        contenedor.appendChild(tarjeta);
+
+        try{
+            JsBarcode(svg,String(valor),{
+                format:formato,
+                width:2,
+                height:80,
+                displayValue:true
+            });
+        }catch(error){
+            console.log(
+                "Error en fila:",
+                index+1
+            );
+        }
+
+    });
+
+    alert(
+        "Yeaaah, ahora si, a auditar a lo bestia.. Se generaron " +
+        contenedor.children.length +
+        " códigos."
+    );
+}
+
+</script>
+
+</body>
+</html>

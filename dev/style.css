@@ -1,0 +1,9 @@
+.item {
+    background-color: turquoise;
+    border: 1px solid crimson;
+}
+
+.grid__container {
+    display: grid;
+    grid-template-columns: repeat();
+}
